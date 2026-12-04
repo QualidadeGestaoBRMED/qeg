@@ -367,6 +367,14 @@ const acoes: Record<string, (d: Dados) => Promise<unknown>> = {
     return { movimentos: rows };
   },
 
+  /** Apaga o item de vez. O histórico dele sai junto (on delete cascade); atas já encerradas ficam como estão. */
+  async excluirItem(d) {
+    const id = inteiro(d.id, "id");
+    const { rows } = await db().query(`delete from itens where id = $1 returning id, area_id as "areaId"`, [id]);
+    if (!rows[0]) throw new ErroDeUso(404, "Item não encontrado.");
+    return { item: rows[0] };
+  },
+
   async criarProduto(d) {
     const areaId = inteiro(d.areaId, "área");
     const nome = texto(d.nome, 200);
@@ -473,6 +481,7 @@ async function exigirArea(acao: string, d: Dados, areaId: number) {
       return produtoDaArea(((d.campos ?? {}) as Dados).produtoId);
     case "mover":
     case "historico":
+    case "excluirItem":
       if ((await areaDe("select area_id from itens where id = $1", inteiro(d.id, "id"))) !== areaId) negar();
       if (acao === "mover") await ritoDaArea(d.ritoId);
       return;

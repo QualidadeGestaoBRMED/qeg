@@ -115,6 +115,16 @@ export function useRito(areaId: number | null) {
     [rito],
   );
 
+  const excluir = useCallback(async (id: number) => {
+    try {
+      await ritoApi.excluirItem(id);
+      setItens((atual) => atual.filter((i) => i.id !== id));
+      return null;
+    } catch (e) {
+      return (e as Error).message;
+    }
+  }, []);
+
   const criar = useCallback(
     async (campos: CamposItem) => {
       if (areaId == null) return "Escolha uma área para criar o item.";
@@ -178,6 +188,7 @@ export function useRito(areaId: number | null) {
     recarregar,
     atualizar,
     mover,
+    excluir,
     criar,
     criarProduto,
     iniciarRito,

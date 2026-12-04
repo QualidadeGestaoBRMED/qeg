@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronDown, ExternalLink, X } from "lucide-react";
+import { ChevronDown, ExternalLink, Trash2, X } from "lucide-react";
 import { ritoApi } from "../api";
 import {
   bloqueioDaMudanca,
@@ -56,6 +56,7 @@ export function ItemPainel({
   produtos,
   onAtualizar,
   onMover,
+  onExcluir,
   onCriarProduto,
   onFechar,
 }: {
@@ -63,6 +64,7 @@ export function ItemPainel({
   produtos: Produto[];
   onAtualizar: (id: number, campos: CamposItem) => Promise<string | null>;
   onMover: (id: number, para: Etapa, nota?: string) => Promise<string | null>;
+  onExcluir: (id: number) => Promise<string | null>;
   onCriarProduto: (nome: string) => Promise<number | null>;
   onFechar: () => void;
 }) {
@@ -70,6 +72,8 @@ export function ItemPainel({
   const [detalhes, setDetalhes] = useState(false);
   const [historico, setHistorico] = useState<Movimento[] | null>(null);
   const [descartando, setDescartando] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
+  const [aguardando, setAguardando] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [titulo, setTitulo] = useState(item.titulo);
 
@@ -77,6 +81,7 @@ export function ItemPainel({
     setTitulo(item.titulo);
     setErro(null);
     setDescartando(false);
+    setExcluindo(false);
   }, [item.id, item.titulo]);
 
   useEffect(() => {
@@ -102,6 +107,13 @@ export function ItemPainel({
     const e = await onMover(item.id, para, nota);
     setErro(e);
     if (!e) setDescartando(false);
+  };
+  const excluir = async () => {
+    setAguardando(true);
+    const e = await onExcluir(item.id);
+    setAguardando(false);
+    if (e) return setErro(e);
+    onFechar();
   };
 
   const mostraEsforco = item.etapa !== "backlog" && item.etapa !== "descartado";
@@ -302,6 +314,29 @@ export function ItemPainel({
               </Campo>
             </div>
           )}
+
+          <div className="border-t border-border pt-5">
+            {excluindo ? (
+              <div role="alertdialog" aria-label="Confirmar exclusão" className="flex flex-col gap-2 rounded-md border border-border bg-white p-3">
+                <p className="text-sm text-foreground">
+                  Excluir este card de vez? O histórico dele também some. Para tirar do quadro guardando o motivo, use Descartar.
+                </p>
+                <div className="flex gap-2">
+                  <Botao variante="perigo" disabled={aguardando} onClick={() => void excluir()}>
+                    Excluir de vez
+                  </Botao>
+                  <Botao variante="fantasma" onClick={() => setExcluindo(false)}>
+                    Cancelar
+                  </Botao>
+                </div>
+              </div>
+            ) : (
+              <Botao variante="fantasma" className="text-destructive" onClick={() => setExcluindo(true)}>
+                <Trash2 className="h-4 w-4" />
+                Excluir card
+              </Botao>
+            )}
+          </div>
         </div>
       </aside>
     </div>
