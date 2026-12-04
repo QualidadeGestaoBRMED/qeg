@@ -210,6 +210,7 @@ export function RitoScreen({ areaFixa = null }: { areaFixa?: number | null }) {
           produtos={estado.produtos}
           onAtualizar={estado.atualizar}
           onMover={estado.mover}
+          onExcluir={estado.excluir}
           onCriarProduto={estado.criarProduto}
           onFechar={() => setAberto(null)}
         />

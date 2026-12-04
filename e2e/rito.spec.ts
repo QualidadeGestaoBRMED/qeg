@@ -146,3 +146,52 @@ test("fluxo completo do rito, com itens manuais e sem depender do Pipefy", async
     await print(page, 9, "todas-as-areas");
   });
 });
+
+test("excluir um card pelo painel, com confirmação", async ({ page }) => {
+  test.skip(!usuario || !senha, "Defina E2E_USERNAME e E2E_PASSWORD (credenciais fictícias).");
+
+  const sufixoExclusao = `${sufixo}x`;
+  const card = `E2E Excluir ${sufixoExclusao}`;
+
+  await page.route("**/api/pipefy", (rota) => rota.fulfill({ status: 502, json: { error: "Pipefy indisponível (simulado pelo teste)." } }));
+  await page.goto("/");
+  await page.getByLabel("Usuário").fill(usuario!);
+  await page.getByLabel("Senha").fill(senha!);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("button", { name: new RegExp(`^${area}`) }).click();
+
+  await page.getByRole("button", { name: "Feature", exact: true }).click();
+  const dialogo = page.getByRole("dialog", { name: "Nova feature" });
+  await dialogo.getByLabel("Produto", { exact: true }).selectOption({ index: 1 });
+  await dialogo.getByLabel("Título da feature").fill(card);
+  await dialogo.getByLabel("Quem pediu").fill("Teste E2E");
+  await dialogo.getByRole("button", { name: "Adicionar feature" }).click();
+  await expect(dialogo).toBeHidden();
+
+  await page.getByRole("tab", { name: "Quadro" }).click();
+  await page.getByRole("button", { name: new RegExp(card) }).click();
+  const painel = page.getByRole("dialog", { name: card });
+  await expect(painel).toBeVisible();
+
+  await painel.getByRole("button", { name: "Excluir card" }).click();
+  const confirmar = painel.getByRole("alertdialog", { name: "Confirmar exclusão" });
+  await expect(confirmar).toBeVisible();
+  await print(page, 10, "excluir-confirmacao");
+
+  // Cancelar não apaga nada.
+  await confirmar.getByRole("button", { name: "Cancelar" }).click();
+  await expect(confirmar).toBeHidden();
+  await expect(painel).toBeVisible();
+
+  await painel.getByRole("button", { name: "Excluir card" }).click();
+  await painel.getByRole("button", { name: "Excluir de vez" }).click();
+  await expect(painel).toBeHidden();
+  await expect(page.getByRole("button", { name: new RegExp(card) })).toHaveCount(0);
+  await print(page, 11, "card-excluido");
+
+  // Continua fora depois de recarregar: saiu do banco, não só da tela.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: area, level: 2 })).toBeVisible();
+  await page.getByRole("tab", { name: "Quadro" }).click();
+  await expect(page.getByRole("button", { name: new RegExp(card) })).toHaveCount(0);
+});

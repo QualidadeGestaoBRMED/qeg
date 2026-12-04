@@ -88,6 +88,7 @@ describe("contas de área", () => {
     ["reunião interna", { acao: "dados", areaId: null }],
     ["item de outra área", { acao: "atualizarItem", id: 7, campos: { titulo: "x" } }],
     ["mover item de outra área", { acao: "mover", id: 7, para: "descartado", nota: "x" }],
+    ["excluir item de outra área", { acao: "excluirItem", id: 7 }],
     ["produto de outra área", { acao: "criarItem", areaId: 1, titulo: "x", produtoId: 6 }],
     ["rito interno", { acao: "iniciarRito", areaId: null }],
     ["encerrar rito de outra área", { acao: "encerrarRito", id: 4 }],
@@ -96,7 +97,17 @@ describe("contas de área", () => {
     const res = response();
     await ritoHandler(request(corpo, cookie) as never, res as never);
     expect(res.statusCode).toBe(403);
-    expect(mocks.query.mock.calls.some(([sql]) => /^(update|insert)/.test(String(sql).trim()))).toBe(false);
+    expect(mocks.query.mock.calls.some(([sql]) => /^(update|insert|delete)/.test(String(sql).trim()))).toBe(false);
+  });
+
+  it("exclui item da própria área", async () => {
+    const { cookie } = await entrar("suporte", "senha-suporte");
+    mocks.query.mockImplementationOnce(() => Promise.resolve({ rows: [{ area_id: 1 }] }));
+    mocks.query.mockImplementationOnce(() => Promise.resolve({ rows: [{ id: 9, areaId: 1 }] }));
+    const res = response();
+    await ritoHandler(request({ acao: "excluirItem", id: 9 }, cookie) as never, res as never);
+    expect(res.statusCode).toBe(200);
+    expect(mocks.query).toHaveBeenLastCalledWith(expect.stringMatching(/^delete from itens where id = \$1/), [9]);
   });
 
   it("deixa ler e editar o que é da própria área", async () => {
