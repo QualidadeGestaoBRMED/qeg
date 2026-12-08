@@ -35,7 +35,7 @@ const App = () => {
       <nav className="border-b border-border bg-white">
         <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-8">
           <div className="flex items-center gap-6">
-            <span className="py-3 text-sm font-semibold tracking-tight text-foreground">QEG</span>
+            <span className="py-3 text-sm font-semibold tracking-tight text-foreground">Portfólio de Produtos</span>
             <div className="flex gap-1" role="tablist" aria-label="Seções">
               {abas.map(([chave, nome]) => (
                 <button
