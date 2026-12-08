@@ -33,6 +33,7 @@ export const ritoApi = {
   mover: (id: number, para: Etapa, nota = "", ritoId?: number | null) =>
     chamar<{ item: Item }>("mover", { id, para, nota, ritoId }),
   historico: (id: number) => chamar<{ movimentos: Movimento[] }>("historico", { id }),
+  excluirItem: (id: number) => chamar<{ item: { id: number } }>("excluirItem", { id }),
   criarProduto: (areaId: number, nome: string, descricao = "") =>
     chamar<{ id: number }>("criarProduto", { areaId, nome, descricao }),
   iniciarRito: (areaId: number | null) => chamar<{ rito: Rito }>("iniciarRito", { areaId }),
